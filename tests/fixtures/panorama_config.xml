@@ -1,0 +1,120 @@
+<?xml version="1.0"?>
+<config version="11.1.0" urldb="paloaltonetworks" detail-version="11.1.2">
+  <panorama><log-settings/></panorama>
+  <shared>
+    <address>
+      <entry name="web"><ip-netmask>203.0.113.0/24</ip-netmask></entry>
+      <entry name="dns-servers"><ip-netmask>198.51.100.53</ip-netmask></entry>
+    </address>
+    <address-group>
+      <entry name="shared-web-group"><static><member>web</member></static></entry>
+    </address-group>
+    <pre-rulebase>
+      <security>
+        <rules>
+          <entry name="shared-allow-dns">
+            <from><member>any</member></from><to><member>any</member></to>
+            <source><member>any</member></source><destination><member>dns-servers</member></destination>
+            <application><member>dns</member></application><service><member>application-default</member></service>
+            <action>allow</action><log-end>yes</log-end>
+            <profile-setting><group><member>default</member></group></profile-setting>
+            <tag><member>owner:core</member></tag><description>Global DNS</description>
+          </entry>
+        </rules>
+      </security>
+    </pre-rulebase>
+  </shared>
+  <devices>
+    <entry name="localhost.localdomain">
+      <deviceconfig><system><hostname>panorama-lab</hostname></system></deviceconfig>
+      <device-group>
+        <entry name="Parent-DG">
+          <address>
+            <entry name="parent-net"><ip-netmask>10.50.0.0/16</ip-netmask></entry>
+          </address>
+          <pre-rulebase>
+            <security>
+              <rules>
+                <entry name="parent-allow">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>parent-net</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:parent</member></tag><description>Parent rule</description>
+                </entry>
+              </rules>
+            </security>
+          </pre-rulebase>
+        </entry>
+        <entry name="Child-DG">
+          <address>
+            <entry name="child-net"><ip-netmask>10.50.1.0/24</ip-netmask></entry>
+            <entry name="web"><ip-netmask>10.99.0.0/16</ip-netmask><description>overrides shared 'web' in this DG</description></entry>
+          </address>
+          <pre-rulebase>
+            <security>
+              <rules>
+                <entry name="child-allow-parent-net">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>parent-net</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:child</member></tag><description>Uses an ancestor object</description>
+                </entry>
+                <entry name="child-allow-child-net">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>child-net</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:child</member></tag><description>Shadowed through the ancestor object</description>
+                </entry>
+                <entry name="child-web-override">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>web</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:child</member></tag><description>Child 'web' (10.99.0.0/16)</description>
+                </entry>
+                <entry name="child-web-shared-group">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>shared-web-group</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:child</member></tag><description>Shared group resolves shared 'web' (203.0.113.0/24)</description>
+                </entry>
+              </rules>
+            </security>
+          </pre-rulebase>
+          <post-rulebase>
+            <security>
+              <rules>
+                <entry name="child-post-deny">
+                  <from><member>any</member></from><to><member>any</member></to>
+                  <source><member>any</member></source><destination><member>any</member></destination>
+                  <application><member>any</member></application><service><member>any</member></service>
+                  <action>deny</action><log-end>yes</log-end>
+                  <tag><member>owner:child</member></tag><description>Cleanup</description>
+                </entry>
+              </rules>
+            </security>
+          </post-rulebase>
+        </entry>
+      </device-group>
+    </entry>
+  </devices>
+  <readonly>
+    <devices>
+      <entry name="localhost.localdomain">
+        <device-group>
+          <entry name="Parent-DG"><id>11</id></entry>
+          <entry name="Child-DG"><id>12</id><parent-dg>Parent-DG</parent-dg></entry>
+        </device-group>
+      </entry>
+    </devices>
+  </readonly>
+</config>

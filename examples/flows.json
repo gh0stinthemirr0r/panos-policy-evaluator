@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "Corporate TLS to DMZ",
+      "scope": "vsys1",
+      "rulebase": "local",
+      "flow": {
+        "fromzone": "trust", "tozone": "dmz",
+        "source": "10.1.1.7", "destination": "10.3.0.20",
+        "protocol": "tcp", "port": 443, "application": "ssl"
+      },
+      "expect_action": "allow",
+      "expect_rule": "allow-svc-group"
+    },
+    {
+      "name": "No supplied rule from guest",
+      "scope": "vsys1",
+      "rulebase": "local",
+      "flow": {
+        "fromzone": "guest", "tozone": "dmz",
+        "source": "192.0.2.25", "destination": "10.3.0.20",
+        "protocol": "tcp", "port": 443, "application": "ssl"
+      },
+      "expect_action": "no-match"
+    },
+    {
+      "name": "Shared service on the second VSYS",
+      "scope": "vsys2",
+      "rulebase": "local",
+      "flow": {
+        "fromzone": "inside", "tozone": "outside",
+        "source": "172.16.5.10", "destination": "203.0.113.8",
+        "protocol": "tcp", "port": 8443, "application": "ssl"
+      },
+      "expect_action": "allow",
+      "expect_rule": "v2-allow-shared"
+    }
+  ]
+}

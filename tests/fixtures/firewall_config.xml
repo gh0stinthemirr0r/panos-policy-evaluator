@@ -1,0 +1,186 @@
+<?xml version="1.0"?>
+<config version="11.1.0" urldb="paloaltonetworks" detail-version="11.1.4">
+  <mgt-config>
+    <users><entry name="admin"><phash>*</phash></entry></users>
+  </mgt-config>
+  <shared>
+    <address>
+      <entry name="shared-net"><ip-netmask>172.16.0.0/16</ip-netmask></entry>
+      <entry name="shared-host"><ip-netmask>172.16.5.10</ip-netmask></entry>
+    </address>
+    <service>
+      <entry name="tcp-8443"><protocol><tcp><port>8443</port></tcp></protocol></entry>
+    </service>
+  </shared>
+  <devices>
+    <entry name="localhost.localdomain">
+      <deviceconfig>
+        <system><hostname>fw-lab-01</hostname></system>
+      </deviceconfig>
+      <vsys>
+        <entry name="vsys1">
+          <address>
+            <entry name="net-a"><ip-netmask>10.1.0.0/24</ip-netmask></entry>
+            <entry name="net-b"><ip-netmask>10.1.1.0/24</ip-netmask></entry>
+            <entry name="range-obj"><ip-range>10.1.0.10-10.1.0.20</ip-range></entry>
+            <entry name="fqdn-host"><fqdn>updates.example.com</fqdn></entry>
+            <entry name="all-v4"><ip-netmask>0.0.0.0/0</ip-netmask><description>legacy catch-all</description></entry>
+            <entry name="mgmt-host"><ip-netmask>10.2.0.5/32</ip-netmask></entry>
+            <entry name="dmz-srv"><ip-netmask>10.3.0.0/24</ip-netmask></entry>
+          </address>
+          <address-group>
+            <entry name="corp-nets"><static><member>net-a</member><member>net-b</member></static></entry>
+            <entry name="corp-and-cloud"><static><member>net-a</member><member>fqdn-host</member></static></entry>
+            <entry name="tagged-servers"><dynamic><filter>'web' and 'prod'</filter></dynamic></entry>
+            <entry name="loop-a"><static><member>loop-b</member></static></entry>
+            <entry name="loop-b"><static><member>loop-a</member></static></entry>
+          </address-group>
+          <service>
+            <entry name="tcp-22"><protocol><tcp><port>22</port></tcp></protocol></entry>
+            <entry name="tcp-80"><protocol><tcp><port>80</port></tcp></protocol></entry>
+            <entry name="tcp-443-obj"><protocol><tcp><port>443</port></tcp></protocol></entry>
+            <entry name="tcp-from-1024"><protocol><tcp><port>443</port><source-port>1024-65535</source-port></tcp></protocol></entry>
+          </service>
+          <service-group>
+            <entry name="web-svcs"><members><member>tcp-80</member><member>tcp-443-obj</member></members></entry>
+          </service-group>
+          <application-group>
+            <entry name="web-apps"><members><member>web-browsing</member><member>ssl</member></members></entry>
+          </application-group>
+          <application-filter>
+            <entry name="risky-filter"><risk><member>5</member></risk></entry>
+          </application-filter>
+          <rulebase>
+            <security>
+              <rules>
+                <entry name="allow-web-grp" uuid="11111111-0000-0000-0000-000000000001">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>corp-nets</member></source><destination><member>any</member></destination>
+                  <source-user><member>any</member></source-user><category><member>any</member></category>
+                  <application><member>web-apps</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-start>no</log-start><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:net</member></tag><description>Corporate web access</description>
+                </entry>
+                <entry name="allow-web-a" uuid="11111111-0000-0000-0000-000000000002">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>net-a</member></source><destination><member>any</member></destination>
+                  <source-user><member>any</member></source-user><category><member>any</member></category>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-start>no</log-start><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:net</member></tag><description>Subset of the rule above</description>
+                </entry>
+                <entry name="deny-range" uuid="11111111-0000-0000-0000-000000000003">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>range-obj</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>deny</action><log-end>yes</log-end>
+                  <tag><member>owner:sec</member></tag><description>Meant to block a range</description>
+                </entry>
+                <entry name="allow-fqdn" uuid="11111111-0000-0000-0000-000000000004">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>fqdn-host</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:net</member></tag><description>FQDN source stays unresolved</description>
+                </entry>
+                <entry name="allow-partial-group" uuid="11111111-0000-0000-0000-000000000005">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>corp-and-cloud</member></source><destination><member>any</member></destination>
+                  <application><member>dns</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:net</member></tag><description>Group with an FQDN member</description>
+                </entry>
+                <entry name="allow-dns-net-a" uuid="11111111-0000-0000-0000-000000000006">
+                  <from><member>trust</member></from><to><member>untrust</member></to>
+                  <source><member>10.1.0.0/25</member></source><destination><member>any</member></destination>
+                  <application><member>dns</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:net</member></tag><description>Covered by the known part of the group above</description>
+                </entry>
+                <entry name="allow-all-v4" uuid="11111111-0000-0000-0000-000000000007">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>all-v4</member></source><destination><member>dmz-srv</member></destination>
+                  <application><member>web-browsing</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:web</member></tag><description>Hidden any</description>
+                </entry>
+                <entry name="allow-svc-group" uuid="11111111-0000-0000-0000-000000000008">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>net-b</member></source><destination><member>dmz-srv</member></destination>
+                  <application><member>any</member></application><service><member>web-svcs</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:web</member></tag><description>Service group</description>
+                </entry>
+                <entry name="allow-443-only" uuid="11111111-0000-0000-0000-000000000009">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>net-b</member></source><destination><member>dmz-srv</member></destination>
+                  <application><member>any</member></application><service><member>tcp-443-obj</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:web</member></tag><description>Covered by the service group</description>
+                </entry>
+                <entry name="allow-443-srcport" uuid="11111111-0000-0000-0000-000000000010">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>net-b</member></source><destination><member>dmz-srv</member></destination>
+                  <application><member>any</member></application><service><member>tcp-from-1024</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:web</member></tag><description>Source-port service is never resolved</description>
+                </entry>
+                <entry name="allow-ssh-mgmt" uuid="11111111-0000-0000-0000-000000000011">
+                  <from><member>untrust</member></from><to><member>trust</member></to>
+                  <source><member>any</member></source><destination><member>mgmt-host</member></destination>
+                  <application><member>ssh</member></application><service><member>tcp-22</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <tag><member>owner:ops</member></tag><description>Remote management</description>
+                </entry>
+                <entry name="allow-dynamic" uuid="11111111-0000-0000-0000-000000000012">
+                  <from><member>trust</member></from><to><member>dmz</member></to>
+                  <source><member>tagged-servers</member></source><destination><member>dmz-srv</member></destination>
+                  <application><member>risky-filter</member></application><service><member>application-default</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:web</member></tag><description>Dynamic group and application filter</description>
+                </entry>
+              </rules>
+            </security>
+          </rulebase>
+        </entry>
+        <entry name="vsys2">
+          <address>
+            <entry name="v2-net"><ip-netmask>192.168.20.0/24</ip-netmask></entry>
+          </address>
+          <rulebase>
+            <security>
+              <rules>
+                <entry name="v2-allow-shared">
+                  <from><member>inside</member></from><to><member>outside</member></to>
+                  <source><member>shared-net</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>tcp-8443</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:v2</member></tag><description>Uses shared objects</description>
+                </entry>
+                <entry name="v2-allow-host">
+                  <from><member>inside</member></from><to><member>outside</member></to>
+                  <source><member>shared-host</member></source><destination><member>any</member></destination>
+                  <application><member>ssl</member></application><service><member>tcp-8443</member></service>
+                  <action>allow</action><log-end>yes</log-end>
+                  <profile-setting><group><member>default</member></group></profile-setting>
+                  <tag><member>owner:v2</member></tag><description>Shadowed through shared objects</description>
+                </entry>
+              </rules>
+            </security>
+          </rulebase>
+        </entry>
+      </vsys>
+    </entry>
+  </devices>
+</config>

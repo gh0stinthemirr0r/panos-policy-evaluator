@@ -1,0 +1,141 @@
+{
+  "usage": {
+    "enabled": true,
+    "disable_days": 45,
+    "delete_days": 90,
+    "warning_days": 30,
+    "exclude_tags": [
+      "permanent",
+      "never-delete",
+      "compliance",
+      "baseline"
+    ],
+    "exclude_name_re": "^(GLOBAL|BASELINE|EMERGENCY|COMPLIANCE)-",
+    "exclude_actions": [],
+    "min_rule_age_days": 14,
+    "low_hit_threshold": 10,
+    "detect_zero_day_rules": true,
+    "min_observation_days": 30
+  },
+  "lint": {
+    "enabled": true,
+    "name_regex": "^[A-Za-z0-9][A-Za-z0-9 ._:\\-]{2,62}$",
+    "require_description": true,
+    "allow_any_service_tags": [
+      "any-service-approved"
+    ],
+    "forbid_any_src_on_allow": true,
+    "forbid_any_dst_on_allow": true,
+    "forbid_any_app_on_allow": true,
+    "forbid_any_service_on_allow": true,
+    "forbid_any_zone_pair_on_allow": true,
+    "forbid_effective_any_on_allow": true,
+    "warn_no_profile_on_allow": true,
+    "warn_no_logging_on_allow": true,
+    "warn_disabled_rules": true,
+    "max_sources_per_rule": 100,
+    "max_destinations_per_rule": 100,
+    "max_applications_per_rule": 50,
+    "detect_duplicates": true,
+    "detect_contradictions": true
+  },
+  "lifecycle": {
+    "enabled": true,
+    "require_owner_tag": true,
+    "require_ticket_reference": false,
+    "require_expiration_on_temp": true,
+    "temp_tag_patterns": [
+      "(?i)^temp[-_]?",
+      "(?i)[-_]temp$",
+      "(?i)^temporary",
+      "(?i)^tmp[-_]?"
+    ],
+    "test_tag_patterns": [
+      "(?i)^test[-_]?",
+      "(?i)[-_]test$",
+      "(?i)^testing",
+      "(?i)^debug[-_]?",
+      "(?i)^poc[-_]?"
+    ],
+    "protected_tag_patterns": [
+      "(?i)^do[-_]?not[-_]?delete",
+      "(?i)^permanent",
+      "(?i)^baseline",
+      "(?i)^compliance"
+    ],
+    "scan_rule_names": true,
+    "name_temp_pattern": "(?i)(^|[\\s_\\-])(temp|tmp|temporary)([\\s_\\-]|$)",
+    "name_test_pattern": "(?i)(^|[\\s_\\-])(test|testing|poc|debug)([\\s_\\-]|$)",
+    "owner_tag_pattern": "(?i)^owner[-_:]",
+    "ticket_tag_pattern": "(?i)^(ticket|jira|issue|cr|chg|change|inc|req)[-_:#]",
+    "expiration_tag_pattern": "(?i)^(exp|expire|expires|expiration)[-_:]",
+    "temp_rule_stale_days": 30,
+    "test_rule_stale_days": 14,
+    "expiring_warning_days": 14,
+    "age_review_days": 365,
+    "disabled_review_days": 90
+  },
+  "compliance": {
+    "enabled": true,
+    "enable_pci_dss": true,
+    "enable_hipaa": true,
+    "enable_nist": true,
+    "enable_cis": true,
+    "enable_sox": false,
+    "untrusted_zone_keywords": [
+      "untrust",
+      "outside",
+      "internet",
+      "wan",
+      "public",
+      "external",
+      "guest"
+    ],
+    "pci_zone_keywords": [
+      "pci",
+      "cardholder",
+      "cde"
+    ],
+    "phi_zone_keywords": [
+      "phi",
+      "hipaa",
+      "ehr",
+      "clinical",
+      "medical"
+    ],
+    "sensitive_services": [
+      "ssh",
+      "telnet",
+      "rdp",
+      "ms-rdp",
+      "smb",
+      "ms-ds-smb",
+      "netbios",
+      "vnc",
+      "snmp",
+      "ldap",
+      "mssql",
+      "mysql",
+      "oracle",
+      "postgres",
+      "winrm",
+      "tcp-22",
+      "tcp-23",
+      "tcp-445",
+      "tcp-1433",
+      "tcp-3306",
+      "tcp-3389",
+      "tcp-5900"
+    ]
+  },
+  "scoring": {
+    "weights": {
+      "shadow": 0.2,
+      "usage": 0.15,
+      "lint": 0.2,
+      "lifecycle": 0.15,
+      "compliance": 0.15,
+      "security": 0.15
+    }
+  }
+}
